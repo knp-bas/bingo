@@ -1,5 +1,7 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
+
 // Host PIN is kept in localStorage so /host and /screen in the same browser
 // share one login (sessionStorage would not carry over to a new tab).
 const KEY = "bingo.hostPin";
@@ -22,6 +24,40 @@ export function clearPin() {
   try {
     localStorage.removeItem(KEY);
   } catch {}
+}
+
+// ---- how many icons to draw per press (1-4), shared between /host and /screen tabs ----
+
+const COUNT_KEY = "bingo.drawCount";
+
+function readCount() {
+  try {
+    const n = Number(localStorage.getItem(COUNT_KEY));
+    return n >= 1 && n <= 4 ? n : 1;
+  } catch {
+    return 1;
+  }
+}
+
+export function useDrawCount(): [number, (n: number) => void] {
+  const [count, setCount] = useState(1);
+  useEffect(() => {
+    setCount(readCount());
+    // Another tab (host ↔ screen) changed it.
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === COUNT_KEY) setCount(readCount());
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+  const update = useCallback((n: number) => {
+    const v = Math.min(4, Math.max(1, Math.round(n)));
+    setCount(v);
+    try {
+      localStorage.setItem(COUNT_KEY, String(v));
+    } catch {}
+  }, []);
+  return [count, update];
 }
 
 export async function verifyPin(pin: string) {

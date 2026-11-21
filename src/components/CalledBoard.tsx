@@ -1,42 +1,40 @@
 import { columnHeader, columnRange } from "@/lib/bingo";
+import { nameFor } from "@/lib/icons";
+import { IconImg } from "./IconImg";
 import { BALL_COLORS } from "./NumberRoller";
 
-/** Every possible number, one row per card column, with drawn numbers lit up. */
-export function CalledBoard({ size, calls, dense }: { size: number; calls: number[]; dense?: boolean }) {
+/** Every icon in play, one row per card column, with drawn ones lit up. */
+export function CalledBoard({ size, calls, lastBatch = 1 }: { size: number; calls: number[]; lastBatch?: number }) {
   const called = new Set(calls);
-  const last = calls[calls.length - 1];
-  const per = size * 3;
+  const latest = new Set(calls.slice(-Math.max(1, lastBatch)));
+  const [, perEnd] = columnRange(0, size);
 
   return (
-    <div
-      className="grid gap-1 w-full"
-      style={{ gridTemplateColumns: `minmax(2.5em, auto) repeat(${per}, minmax(0, 1fr))` }}
-    >
+    <div className="grid gap-1 w-full" style={{ gridTemplateColumns: `minmax(2.6em, auto) repeat(${perEnd}, minmax(0, 1fr))` }}>
       {Array.from({ length: size }, (_, col) => {
         const [a] = columnRange(col, size);
         const color = BALL_COLORS[col % BALL_COLORS.length];
         return [
           <div
             key={`h${col}`}
-            className="grid place-items-center rounded-md font-extrabold text-night px-1"
-            style={{ background: color, fontSize: size === 5 ? "1.1em" : "0.65em" }}
+            className="grid place-items-center rounded-md font-extrabold text-white px-1 [text-shadow:0_1px_2px_rgb(0_0_0/0.4)]"
+            style={{ background: color, fontSize: size === 5 ? "1.1em" : "0.62em" }}
           >
             {columnHeader(col, size)}
           </div>,
-          ...Array.from({ length: per }, (_, i) => {
+          ...Array.from({ length: perEnd }, (_, i) => {
             const n = a + i;
             const on = called.has(n);
             return (
               <div
                 key={n}
-                className={`grid place-items-center rounded-md tabular-nums font-semibold transition-all duration-500 ${
-                  dense ? "aspect-square text-[0.7em]" : "aspect-square"
-                } ${on ? "text-night scale-100" : "bg-white/5 text-white/30 scale-90"} ${
-                  n === last ? "ring-4 ring-white animate-pop" : ""
-                }`}
-                style={on ? { background: color } : undefined}
+                title={nameFor(n, size)}
+                className={`aspect-square grid place-items-center rounded-md transition-all duration-500 ${
+                  on ? "scale-100" : "bg-white/5 scale-90 opacity-30 grayscale"
+                } ${latest.has(n) ? "ring-4 ring-gold animate-pop" : ""}`}
+                style={on ? { background: `color-mix(in oklab, ${color} 45%, white)` } : undefined}
               >
-                {n}
+                <IconImg n={n} size={size} className="w-[82%] h-[82%]" />
               </div>
             );
           }),

@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { loadPlayer, savePlayer, type StoredPlayer } from "@/lib/player-store";
+import { BALL_COLORS } from "@/components/NumberRoller";
+import { IconCredit } from "@/components/IconCredit";
 
 export default function JoinPage() {
   const router = useRouter();
@@ -39,21 +41,22 @@ export default function JoinPage() {
   return (
     <main className="flex-1 flex flex-col items-center justify-center px-6 py-10 gap-8">
       <div className="text-center animate-rise">
+        <p className="text-gold font-semibold mb-1">🎄 Merry Christmas 🎄</p>
         <h1 className="text-6xl font-extrabold tracking-tight">
           {"BINGO".split("").map((ch, i) => (
-            <span key={i} style={{ color: ["#ff4fa3", "#ffcc33", "#3ee8b5", "#4fc3ff", "#b57bff"][i] }}>
+            <span key={i} className="[text-shadow:0_3px_0_rgb(0_0_0/0.3)]" style={{ color: BALL_COLORS[i] }}>
               {ch}
             </span>
           ))}
           <span className="text-white">!</span>
         </h1>
-        <p className="mt-2 text-white/70">ใส่ชื่อแล้วรับการ์ดของคุณ</p>
+        <p className="mt-2 text-white/70">ใส่ชื่อแล้วรับการ์ดคริสต์มาสของคุณ</p>
       </div>
 
       {existing && (
         <button
           onClick={() => router.push("/play")}
-          className="w-full max-w-sm rounded-2xl bg-mint text-night font-extrabold text-xl py-4 shadow-lg active:scale-95 transition"
+          className="w-full max-w-sm rounded-2xl bg-holly text-pine font-extrabold text-xl py-4 shadow-lg active:scale-95 transition"
         >
           เล่นต่อในชื่อ “{existing.name}”
         </button>
@@ -67,16 +70,17 @@ export default function JoinPage() {
           maxLength={30}
           placeholder="ชื่อของคุณ"
           autoComplete="nickname"
-          className="rounded-2xl bg-white text-night text-xl px-5 py-4 outline-none focus:ring-4 ring-gold"
+          className="rounded-2xl bg-white text-pine text-xl px-5 py-4 outline-none focus:ring-4 ring-gold"
         />
         <button
           disabled={!name.trim() || busy}
-          className="rounded-2xl bg-gold text-night font-extrabold text-xl py-4 shadow-lg disabled:opacity-40 active:scale-95 transition"
+          className="rounded-2xl bg-gold text-pine font-extrabold text-xl py-4 shadow-lg disabled:opacity-40 active:scale-95 transition"
         >
           {busy ? "กำลังเข้าร่วม…" : "เข้าร่วมเกม 🎉"}
         </button>
-        {error && <p className="text-pink text-center">{error}</p>}
+        {error && <p className="text-berry text-center">{error}</p>}
       </form>
+      <IconCredit />
     </main>
   );
 }

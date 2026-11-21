@@ -6,9 +6,11 @@ import { NumberRoller } from "@/components/NumberRoller";
 import { CalledBoard } from "@/components/CalledBoard";
 import { WinnersList } from "@/components/WinnersList";
 import { JoinQR } from "@/components/JoinQR";
-import { MAX_SIZE, MIN_SIZE, canHaveFreeCenter, maxNumber } from "@/lib/bingo";
+import { MAX_SIZE, MIN_SIZE, canHaveFreeCenter, maxNumber, numbersPerColumn } from "@/lib/bingo";
 import { playFanfare, unlockAudio } from "@/lib/sound";
-import { clearPin, hostPost, loadPin, savePin, verifyPin } from "@/lib/host-client";
+import { clearPin, hostPost, loadPin, savePin, useDrawCount, verifyPin } from "@/lib/host-client";
+import { DrawCountPicker } from "@/components/DrawCountPicker";
+import { IconCredit } from "@/components/IconCredit";
 
 export default function HostPage() {
   const [pin, setPin] = useState<string | null>(null);
@@ -44,7 +46,7 @@ function PinGate({ onOk }: { onOk: (pin: string) => void }) {
   return (
     <main className="flex-1 grid place-items-center p-6">
       <form onSubmit={submit} className="w-full max-w-xs flex flex-col gap-3 text-center">
-        <h1 className="text-3xl font-extrabold">🎛️ Host</h1>
+        <h1 className="text-3xl font-extrabold">🎄 Host</h1>
         <input
           type="password"
           inputMode="numeric"
@@ -55,10 +57,10 @@ function PinGate({ onOk }: { onOk: (pin: string) => void }) {
             setError(false);
           }}
           placeholder="PIN"
-          className="rounded-2xl bg-white text-night text-2xl text-center px-5 py-3 outline-none focus:ring-4 ring-gold"
+          className="rounded-2xl bg-white text-pine text-2xl text-center px-5 py-3 outline-none focus:ring-4 ring-gold"
         />
-        <button className="rounded-2xl bg-gold text-night font-extrabold text-xl py-3">เข้าสู่ระบบ</button>
-        {error && <p className="text-pink">PIN ไม่ถูกต้อง</p>}
+        <button className="rounded-2xl bg-gold text-pine font-extrabold text-xl py-3">เข้าสู่ระบบ</button>
+        {error && <p className="text-berry">PIN ไม่ถูกต้อง</p>}
       </form>
     </main>
   );
@@ -72,6 +74,7 @@ function HostConsole({ pin, onLogout }: { pin: string; onLogout: () => void }) {
   const [sound, setSound] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [drawCount, setDrawCount] = useDrawCount();
   const winnerCount = useRef<number | null>(null);
 
   async function call(path: string, body?: unknown) {
@@ -91,7 +94,7 @@ function HostConsole({ pin, onLogout }: { pin: string; onLogout: () => void }) {
   function draw() {
     if (!canDraw) return;
     if (sound) unlockAudio();
-    void call("/api/host/draw");
+    void call("/api/host/draw", { count: drawCount });
   }
 
   function newRound() {
@@ -128,7 +131,7 @@ function HostConsole({ pin, onLogout }: { pin: string; onLogout: () => void }) {
       {/* Left: drawing */}
       <section className="flex flex-col gap-4">
         <header className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-extrabold mr-auto">🎛️ Host</h1>
+          <h1 className="text-2xl font-extrabold mr-auto">🎄 Host</h1>
           <Stat label="ออนไลน์" value={state.online} dot={connected} />
           <Stat label="ผู้เล่นรอบนี้" value={state.playersInRound} />
           <button
@@ -146,45 +149,51 @@ function HostConsole({ pin, onLogout }: { pin: string; onLogout: () => void }) {
         </header>
 
         <div className="rounded-3xl bg-white/10 p-6 flex flex-col sm:flex-row items-center gap-6">
-          {round ? (
-            <NumberRoller
-              roundId={round.id}
-              calls={state.calls}
-              size={round.size}
-              maxNumber={round.maxNumber}
-              rollEndsAt={rollEndsAt}
-              rollDurationMs={state.rolling?.durationMs ?? 4000}
-              variant="large"
-              sound={sound}
-            />
-          ) : (
-            <div className="size-[200px] rounded-full bg-white/5 grid place-items-center text-white/40">ยังไม่เริ่ม</div>
-          )}
+          <div className="min-w-[260px] flex justify-center">
+            {round ? (
+              <NumberRoller
+                roundId={round.id}
+                calls={state.calls}
+                lastBatch={state.lastBatch}
+                size={round.size}
+                maxNumber={round.maxNumber}
+                rollEndsAt={rollEndsAt}
+                rollDurationMs={state.rolling?.durationMs ?? 1000}
+                rollCount={state.rolling?.count ?? drawCount}
+                variant="large"
+                names
+                sound={sound}
+              />
+            ) : (
+              <div className="size-[190px] rounded-full bg-white/5 grid place-items-center text-white/40">ยังไม่เริ่ม</div>
+            )}
+          </div>
           <div className="flex-1 flex flex-col gap-3 w-full">
+            <DrawCountPicker value={drawCount} onChange={setDrawCount} className="justify-center" />
             <button
               onClick={draw}
               disabled={!canDraw}
-              className="rounded-3xl bg-pink text-white font-extrabold text-4xl py-6 shadow-xl active:scale-95 transition disabled:opacity-40"
+              className="rounded-3xl bg-berry text-white font-extrabold text-4xl py-6 shadow-xl active:scale-95 transition disabled:opacity-40"
             >
-              {rollEndsAt ? "กำลังสุ่ม…" : exhausted ? "ครบทุกเลขแล้ว" : "🎲 สุ่มเลข"}
+              {rollEndsAt ? "กำลังสุ่ม…" : exhausted ? "ครบทุกรูปแล้ว" : `🎁 สุ่ม ${drawCount} รูป`}
             </button>
             <p className="text-white/50 text-sm text-center">
-              กด Space หรือ Enter เพื่อสุ่มได้ · ออกไปแล้ว {state.calls.length}/{round?.maxNumber ?? "-"} เลข
+              กด Space หรือ Enter เพื่อสุ่ม · ออกไปแล้ว {state.calls.length}/{round?.maxNumber ?? "-"} รูป
             </p>
             {round && (
               <p className="text-center">
                 รอบที่ {round.id} · {round.size}×{round.size}
                 {round.freeCenter ? " · มีช่องฟรี" : ""} ·{" "}
-                <span className={playing ? "text-mint" : "text-gold"}>{playing ? "กำลังเล่น" : "จบรอบแล้ว"}</span>
+                <span className={playing ? "text-holly" : "text-gold"}>{playing ? "กำลังเล่น" : "จบรอบแล้ว"}</span>
               </p>
             )}
-            {error && <p className="text-pink text-center">{error}</p>}
+            {error && <p className="text-berry text-center">{error}</p>}
           </div>
         </div>
 
         {round && (
           <div className="rounded-3xl bg-white/10 p-4">
-            <CalledBoard size={round.size} calls={state.calls} dense={round.size >= 6} />
+            <CalledBoard size={round.size} calls={state.calls} lastBatch={state.lastBatch} />
           </div>
         )}
       </section>
@@ -201,13 +210,13 @@ function HostConsole({ pin, onLogout }: { pin: string; onLogout: () => void }) {
                 <button
                   key={n}
                   onClick={() => setSize(n)}
-                  className={`rounded-xl py-2 font-semibold ${size === n ? "bg-gold text-night" : "bg-white/10"}`}
+                  className={`rounded-xl py-2 font-semibold ${size === n ? "bg-gold text-pine" : "bg-white/10"}`}
                 >
                   {n}×{n}
                 </button>
               ))}
             </div>
-            <p className="text-xs text-white/50 mt-1.5">ใช้เลข 1–{maxNumber(size)}</p>
+            <p className="text-xs text-white/50 mt-1.5">ใช้ {maxNumber(size)} รูป ({size} หมวด × {numbersPerColumn(size)}){canHaveFreeCenter(size) ? "" : " · ไม่มีช่องฟรี"}</p>
           </div>
 
           <label className={`flex items-center gap-3 ${canHaveFreeCenter(size) ? "" : "opacity-40"}`}>
@@ -218,7 +227,7 @@ function HostConsole({ pin, onLogout }: { pin: string; onLogout: () => void }) {
               disabled={!canHaveFreeCenter(size)}
               onChange={(e) => setFreeCenter(e.target.checked)}
             />
-            ช่องฟรีตรงกลาง ★ {canHaveFreeCenter(size) ? "" : "(เฉพาะขนาดเลขคี่)"}
+            ช่องฟรีตรงกลาง (พระเยซู) {canHaveFreeCenter(size) ? "" : "(มีเฉพาะ 5×5)"}
           </label>
 
           <div>
@@ -233,7 +242,7 @@ function HostConsole({ pin, onLogout }: { pin: string; onLogout: () => void }) {
                 max={200}
                 value={maxWinners}
                 onChange={(e) => setMaxWinners(Math.min(200, Math.max(1, Number(e.target.value) || 1)))}
-                className="flex-1 min-w-0 rounded-xl bg-white text-night text-center text-2xl font-extrabold py-1.5"
+                className="flex-1 min-w-0 rounded-xl bg-white text-pine text-center text-2xl font-extrabold py-1.5"
               />
               <button onClick={() => setMaxWinners((n) => Math.min(200, n + 1))} className="size-11 rounded-xl bg-white/10 text-2xl">
                 +
@@ -245,7 +254,7 @@ function HostConsole({ pin, onLogout }: { pin: string; onLogout: () => void }) {
           <button
             onClick={newRound}
             disabled={busy}
-            className="rounded-2xl bg-mint text-night font-extrabold text-xl py-3 disabled:opacity-40"
+            className="rounded-2xl bg-holly text-pine font-extrabold text-xl py-3 disabled:opacity-40"
           >
             ▶ เริ่มรอบใหม่
           </button>
@@ -261,7 +270,7 @@ function HostConsole({ pin, onLogout }: { pin: string; onLogout: () => void }) {
 
         {round && (
           <div className="rounded-3xl bg-white/10 p-4">
-            <WinnersList winners={state.winners} max={round.maxWinners} />
+            <WinnersList winners={state.winners} max={round.maxWinners} size={round.size} />
           </div>
         )}
 
@@ -273,6 +282,7 @@ function HostConsole({ pin, onLogout }: { pin: string; onLogout: () => void }) {
         <button onClick={onLogout} className="text-white/40 text-sm">
           ออกจากระบบ host
         </button>
+        <IconCredit className="text-center" />
       </aside>
     </main>
   );
@@ -281,7 +291,7 @@ function HostConsole({ pin, onLogout }: { pin: string; onLogout: () => void }) {
 function Stat({ label, value, dot }: { label: string; value: number; dot?: boolean }) {
   return (
     <div className="rounded-xl bg-white/10 px-3 py-1.5 text-sm flex items-center gap-2">
-      {dot !== undefined && <span className={`size-2 rounded-full ${dot ? "bg-mint" : "bg-pink animate-pulse"}`} />}
+      {dot !== undefined && <span className={`size-2 rounded-full ${dot ? "bg-holly" : "bg-berry animate-pulse"}`} />}
       <span className="text-white/60">{label}</span>
       <span className="font-extrabold tabular-nums">{value}</span>
     </div>

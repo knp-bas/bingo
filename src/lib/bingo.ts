@@ -1,12 +1,14 @@
 // Pure bingo rules — safe to import from both server and client.
+import { LAYOUTS, perColumn } from "./icons";
 
-export const MIN_SIZE = 5;
-export const MAX_SIZE = 7;
+export const MIN_SIZE = 4;
+export const MAX_SIZE = 5; // limited by the icon set (see icons.ts)
 export const FREE = 0; // value stored in the free centre cell
+export const MAX_DRAW_COUNT = 4;
 
-/** Each column holds 3N consecutive numbers, so an N×N game uses 1..3N². */
+/** Each column holds one icon category; how many icons depends on the size's layout. */
 export function numbersPerColumn(size: number) {
-  return size * 3;
+  return perColumn(size);
 }
 
 export function maxNumber(size: number) {
@@ -24,8 +26,12 @@ export function columnRange(col: number, size: number): [number, number] {
 
 export function columnHeader(col: number, size: number) {
   if (size === 5) return "BINGO"[col];
-  const [a, b] = columnRange(col, size);
-  return `${a}-${b}`;
+  return columnCategory(col, size);
+}
+
+/** Category name of a column (used as a hint under the B-I-N-G-O letters). */
+export function columnCategory(col: number, size: number) {
+  return LAYOUTS[size]?.[col]?.label ?? "";
 }
 
 export function canHaveFreeCenter(size: number) {

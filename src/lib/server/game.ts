@@ -5,6 +5,7 @@ import { db } from "./db";
 import { calls, cards, players, rounds, winners } from "./schema";
 import { publish, onlineCount, schedulePresence } from "./bus";
 import {
+  MAX_DRAW_COUNT,
   MAX_SIZE,
   MIN_SIZE,
   canHaveFreeCenter,
@@ -14,11 +15,12 @@ import {
 } from "../bingo";
 import type { CardResponse, GameState, RoundInfo } from "../types";
 
-/** How long the "spinning" animation runs before the number is revealed. */
-export const ROLL_MS = 4000;
+/** How long the "spinning" animation runs before the icons are revealed. */
+export const ROLL_MS = 1000;
 
 interface Rolling {
   roundId: number;
+  count: number;
   endsAt: number;
   timer: ReturnType<typeof setTimeout>;
 }
@@ -52,23 +54,30 @@ function toRoundInfo(r: typeof rounds.$inferSelect): RoundInfo {
   };
 }
 
-function callsFor(roundId: number) {
+function callRows(roundId: number) {
   return db
-    .select({ number: calls.number })
+    .select({ number: calls.number, calledAt: calls.calledAt })
     .from(calls)
     .where(eq(calls.roundId, roundId))
     .orderBy(asc(calls.seq))
-    .all()
-    .map((c) => c.number);
+    .all();
+}
+
+function callsFor(roundId: number) {
+  return callRows(roundId).map((c) => c.number);
 }
 
 export function getState(): GameState {
   const row = currentRoundRow();
   const rolling = g.__bingoRolling;
   if (!row) {
-    return { round: null, calls: [], rolling: null, winners: [], playersInRound: 0, online: onlineCount() };
+    return { round: null, calls: [], lastBatch: 0, rolling: null, winners: [], playersInRound: 0, online: onlineCount() };
   }
-  const callList = callsFor(row.id);
+  const rows = callRows(row.id);
+  const callList = rows.map((c) => c.number);
+  // A batch is every call inserted by one draw; they share one calledAt.
+  const lastAt = rows.at(-1)?.calledAt;
+  const lastBatch = lastAt === undefined ? 0 : rows.filter((c) => c.calledAt === lastAt).length;
   const winnerRows = db
     .select({ rank: winners.rank, callSeq: winners.callSeq, name: players.name })
     .from(winners)
@@ -81,9 +90,10 @@ export function getState(): GameState {
   return {
     round: toRoundInfo(row),
     calls: callList,
+    lastBatch,
     rolling:
       rolling && rolling.roundId === row.id
-        ? { remainingMs: Math.max(0, rolling.endsAt - Date.now()), durationMs: ROLL_MS }
+        ? { remainingMs: Math.max(0, rolling.endsAt - Date.now()), durationMs: ROLL_MS, count: rolling.count }
         : null,
     winners: winnerRows.map((w) => ({ rank: w.rank, name: w.name, winningNumber: callList[w.callSeq] })),
     playersInRound: inRound,
@@ -236,23 +246,33 @@ function cancelRolling() {
   }
 }
 
-/** Starts the spin; the number itself is only chosen when the spin ends, so nobody can peek. */
-export function startDraw() {
+/**
+ * Starts the spin for `count` icons (1-4). The icons themselves are only chosen
+ * when the spin ends, so nobody can peek.
+ */
+export function startDraw(rawCount: number) {
   const row = currentRoundRow();
   if (!row || row.status !== "playing") throw new GameError("no_round", "ยังไม่มีรอบที่กำลังเล่น");
   if (g.__bingoRolling) throw new GameError("rolling", "กำลังสุ่มอยู่");
-  if (callsFor(row.id).length >= maxNumber(row.size)) throw new GameError("exhausted", "สุ่มครบทุกเลขแล้ว");
+  const left = maxNumber(row.size) - callsFor(row.id).length;
+  if (left <= 0) throw new GameError("exhausted", "สุ่มครบทุกรูปแล้ว");
+  const wanted = Math.round(rawCount);
+  if (!(wanted >= 1 && wanted <= MAX_DRAW_COUNT)) {
+    throw new GameError("bad_count", `สุ่มได้ครั้งละ 1-${MAX_DRAW_COUNT} รูป`);
+  }
 
   const roundId = row.id;
+  const count = Math.min(wanted, left);
   g.__bingoRolling = {
     roundId,
+    count,
     endsAt: Date.now() + ROLL_MS,
-    timer: setTimeout(() => finishDraw(roundId), ROLL_MS),
+    timer: setTimeout(() => finishDraw(roundId, count), ROLL_MS),
   };
   broadcast();
 }
 
-function finishDraw(roundId: number) {
+function finishDraw(roundId: number, count: number) {
   g.__bingoRolling = null;
   const row = db.select().from(rounds).where(eq(rounds.id, roundId)).get();
   if (row && row.status === "playing") {
@@ -260,10 +280,13 @@ function finishDraw(roundId: number) {
     const used = new Set(done);
     const remaining: number[] = [];
     for (let n = 1; n <= maxNumber(row.size); n++) if (!used.has(n)) remaining.push(n);
-    if (remaining.length) {
-      const number = remaining[crypto.randomInt(remaining.length)];
-      db.insert(calls).values({ roundId, seq: done.length, number, calledAt: Date.now() }).run();
-    }
+    const calledAt = Date.now();
+    db.transaction((tx) => {
+      for (let i = 0; i < count && remaining.length; i++) {
+        const [number] = remaining.splice(crypto.randomInt(remaining.length), 1);
+        tx.insert(calls).values({ roundId, seq: done.length + i, number, calledAt }).run();
+      }
+    });
   }
   broadcast();
 }

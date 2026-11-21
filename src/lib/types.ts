@@ -21,8 +21,10 @@ export interface WinnerInfo {
 export interface GameState {
   round: RoundInfo | null;
   calls: number[];
+  /** How many of the last `calls` came from the most recent draw (1-4). */
+  lastBatch: number;
   /** Present while the draw animation is running. Times are relative to when the state was sent. */
-  rolling: { remainingMs: number; durationMs: number } | null;
+  rolling: { remainingMs: number; durationMs: number; count: number } | null;
   winners: WinnerInfo[];
   playersInRound: number;
   online: number;
