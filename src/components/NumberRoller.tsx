@@ -27,8 +27,6 @@ interface Props {
   rollDurationMs: number;
   rollCount: number;
   variant: keyof typeof DIAMETERS;
-  /** Show each icon's Thai name under its ornament (for calling out). */
-  names?: boolean;
   sound?: boolean;
   fx?: boolean;
 }
@@ -48,7 +46,6 @@ export function NumberRoller({
   rollDurationMs,
   rollCount,
   variant,
-  names,
   sound,
   fx,
 }: Props) {
@@ -123,7 +120,7 @@ export function NumberRoller({
         return (
           <div
             key={i}
-            className={`flex flex-col items-center ${variant === "compact" ? "flex-1 min-w-0 basis-0" : "shrink-0"}`}
+            className="flex flex-col items-center shrink-0"
             style={{ ["--d" as string]: d }}
           >
             <div
@@ -142,16 +139,6 @@ export function NumberRoller({
                 {n ? <IconImg n={n} size={size} className="w-[80%] h-[80%]" /> : <span className="font-extrabold" style={{ fontSize: "calc(var(--d) * 0.3)" }}>?</span>}
               </div>
             </div>
-            {names && (
-              <span
-                className={`mt-[0.4em] font-semibold text-center ${
-                  variant === "compact" ? "text-[0.7rem] leading-tight max-w-full" : "whitespace-nowrap"
-                } ${rolling ? "opacity-0" : ""}`}
-                style={variant === "compact" ? undefined : { fontSize: `max(0.8rem, calc(${d} * 0.11))` }}
-              >
-                {n ? nameFor(n, size) : " "}
-              </span>
-            )}
           </div>
         );
       })}

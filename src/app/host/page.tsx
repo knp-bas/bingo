@@ -161,7 +161,6 @@ function HostConsole({ pin, onLogout }: { pin: string; onLogout: () => void }) {
                 rollDurationMs={state.rolling?.durationMs ?? 1000}
                 rollCount={state.rolling?.count ?? drawCount}
                 variant="large"
-                names
                 sound={sound}
               />
             ) : (

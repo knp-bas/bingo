@@ -1,5 +1,4 @@
 import { columnHeader, columnRange } from "@/lib/bingo";
-import { nameFor } from "@/lib/icons";
 import { IconImg } from "./IconImg";
 import { BALL_COLORS } from "./NumberRoller";
 
@@ -28,7 +27,6 @@ export function CalledBoard({ size, calls, lastBatch = 1 }: { size: number; call
             return (
               <div
                 key={n}
-                title={nameFor(n, size)}
                 className={`aspect-square grid place-items-center rounded-md transition-all duration-500 ${
                   on ? "scale-100" : "bg-white/5 scale-90 opacity-30 grayscale"
                 } ${latest.has(n) ? "ring-4 ring-gold animate-pop" : ""}`}

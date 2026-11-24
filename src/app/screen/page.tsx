@@ -9,7 +9,6 @@ import { JoinQR } from "@/components/JoinQR";
 import { DrawCountPicker } from "@/components/DrawCountPicker";
 import { IconCredit } from "@/components/IconCredit";
 import { columnOf } from "@/lib/bingo";
-import { nameFor } from "@/lib/icons";
 import { IconImg } from "@/components/IconImg";
 import { playFanfare, unlockAudio } from "@/lib/sound";
 import { celebrate } from "@/lib/confetti";
@@ -154,7 +153,6 @@ export default function ScreenPage() {
               rollDurationMs={state.rolling?.durationMs ?? 1000}
               rollCount={state.rolling?.count ?? drawCount}
               variant="hero"
-              names
               sound={sound}
               fx
             />
@@ -220,7 +218,6 @@ function History({ calls, lastBatch, size }: { calls: number[]; lastBatch: numbe
       {prev.map((n, i) => (
         <div
           key={n}
-          title={nameFor(n, size)}
           className="ball grid place-items-center"
           style={{
             width: `${7.5 - i * 0.5}vh`,

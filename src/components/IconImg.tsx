@@ -25,7 +25,6 @@ export function IconImg({ n, size, className }: { n: number; size: number; class
     <img
       src={iconSrc(icon)}
       alt={icon.th}
-      title={icon.th}
       draggable={false}
       decoding="async"
       className={`object-contain select-none pointer-events-none ${className ?? ""}`}
