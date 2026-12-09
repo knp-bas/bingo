@@ -80,7 +80,7 @@ export const LAYOUTS: Record<number, IconCategory[]> = {
       "treeGifts", "treeLights", "treeSnow", "treeLine", "treeStar", "wreathBow",
       "wreathBerry", "wreathLine", "holly", "garland", "garlandLine", "baublePair",
     ]),
-    cat("ของประดับ & ระฆัง", [
+    cat("ของประดับ & กระดิ่ง", [
       "bauble1", "bauble2", "bauble3", "snowflakeGold", "starBlue", "shootingStar",
       "bowRed", "bowBlack", "bellGold", "bellLine", "bellPairLine", "bellHolly",
     ]),
