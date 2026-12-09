@@ -96,7 +96,7 @@ export const LAYOUTS: Record<number, IconCategory[]> = {
   5: [
     cat("ต้นไม้", ["treeGifts", "treeLights", "treeSnow", "treeStar", "wreathBow", "wreathBerry", "wreathLine", "holly", "garland"]),
     cat("ของประดับ", ["bauble1", "bauble2", "bauble3", "baublePair", "snowflakeGold", "starBlue", "shootingStar", "bowRed", "bowBlack"]),
-    cat("ระฆัง & ของขวัญ", ["bellGold", "bellLine", "bellPairLine", "bellHolly", "giftRed", "giftGreen", "letter", "calendar", "candyCane"]),
+    cat("กระดิ่ง & ของขวัญ", ["bellGold", "bellLine", "bellPairLine", "bellHolly", "giftRed", "giftGreen", "letter", "calendar", "candyCane"]),
     cat("ฤดูหนาว", ["snowflakeBlue", "snowflakeBlack", "snowmanHat", "snowman", "snowGlobe", "penguin", "reindeer", "beanie", "stocking"]),
     cat("ขนม & บ้าน", ["gingerLine", "gingerBowtie", "ginger", "cocoa", "house", "market", "elf", "santaHat", "santaHatBig"]),
   ],
