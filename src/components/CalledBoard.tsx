@@ -1,4 +1,5 @@
 import { columnHeader, columnRange } from "@/lib/bingo";
+import { nameFor } from "@/lib/icons";
 import { IconImg } from "./IconImg";
 import { BALL_COLORS } from "./NumberRoller";
 
@@ -27,12 +28,15 @@ export function CalledBoard({ size, calls, lastBatch = 1 }: { size: number; call
             return (
               <div
                 key={n}
-                className={`aspect-square grid place-items-center rounded-md transition-all duration-500 ${
+                className={`aspect-square flex flex-col items-center justify-center rounded-md transition-all duration-500 [container-type:inline-size] ${
                   on ? "scale-100" : "bg-white/5 scale-90 opacity-30 grayscale"
                 } ${latest.has(n) ? "ring-4 ring-gold animate-pop" : ""}`}
                 style={on ? { background: `color-mix(in oklab, ${color} 45%, white)` } : undefined}
               >
-                <IconImg n={n} size={size} className="w-[82%] h-[82%]" />
+                <IconImg n={n} size={size} className="w-[62%] h-[62%]" />
+                <span className="w-full px-[3%] text-center font-semibold leading-[1.05] line-clamp-2 text-[max(8px,15cqw)]">
+                  {nameFor(n, size)}
+                </span>
               </div>
             );
           }),
