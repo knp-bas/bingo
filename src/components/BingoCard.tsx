@@ -48,7 +48,7 @@ export function BingoCard({ card, marks, line, shake, onTap }: Props) {
               <button
                 key={`${key}-${shake?.cell === key ? shake.n : 0}`}
                 onClick={() => onTap(r, c)}
-                className={`relative aspect-square rounded-xl grid place-items-center select-none transition-all duration-200 active:scale-90 ${
+                className={`relative aspect-square rounded-xl flex flex-col items-center justify-center select-none [container-type:inline-size] transition-all duration-200 active:scale-90 ${
                   marked ? "" : "bg-snow"
                 } ${inLine.has(key) ? "animate-glow ring-4 ring-gold" : ""} ${shake?.cell === key ? "animate-shake" : ""}`}
                 style={marked ? { background: free ? "#fff4cf" : `color-mix(in oklab, ${color} 55%, white)` } : undefined}
@@ -59,8 +59,13 @@ export function BingoCard({ card, marks, line, shake, onTap }: Props) {
                   <JesusIcon className="w-[86%] h-[86%]" />
                 ) : (
                   <>
-                    <IconImg n={value} size={size} className="w-[84%] h-[84%]" />
-                    {marked && <Stamp />}
+                    <span className="relative w-[66%] aspect-square">
+                      <IconImg n={value} size={size} className="w-full h-full" />
+                      {marked && <Stamp />}
+                    </span>
+                    <span className="w-full px-[3%] text-center font-semibold leading-[1.05] line-clamp-2 text-pine text-[max(8px,13cqw)]">
+                      {nameFor(value, size)}
+                    </span>
                   </>
                 )}
               </button>
