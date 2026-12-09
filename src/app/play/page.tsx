@@ -7,6 +7,7 @@ import { NumberRoller } from "@/components/NumberRoller";
 import { BingoCard } from "@/components/BingoCard";
 import { WinnersList } from "@/components/WinnersList";
 import { FREE, findLine } from "@/lib/bingo";
+import { nameFor } from "@/lib/icons";
 import { IconImg } from "@/components/IconImg";
 import { celebrate } from "@/lib/confetti";
 import { clearPlayer, loadMarks, loadPlayer, saveMarks, type StoredPlayer } from "@/lib/player-store";
@@ -74,7 +75,7 @@ export default function PlayPage() {
     const key = `${r}-${c}`;
     if (!called.has(value) && !marks.has(key)) {
       setShake({ cell: key, n: Date.now() });
-      showToast("รูปนี้ยังไม่ออกนะ");
+      showToast(`"${nameFor(value, card.length)}" ยังไม่ออกนะ`);
       return;
     }
     const next = new Set(marks);

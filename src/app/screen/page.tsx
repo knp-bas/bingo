@@ -153,6 +153,7 @@ export default function ScreenPage() {
               rollDurationMs={state.rolling?.durationMs ?? 1000}
               rollCount={state.rolling?.count ?? drawCount}
               variant="hero"
+              names
               sound={sound}
               fx
             />
