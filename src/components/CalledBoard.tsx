@@ -34,7 +34,7 @@ export function CalledBoard({ size, calls, lastBatch = 1 }: { size: number; call
                 style={on ? { background: `color-mix(in oklab, ${color} 45%, white)` } : undefined}
               >
                 <IconImg n={n} size={size} className="w-[82%] h-[82%] @min-[44px]:w-[58%] @min-[44px]:h-[58%]" />
-                <span className="hidden @min-[44px]:line-clamp-2 w-full px-[3%] text-center font-semibold leading-[1.05] line-clamp-2 text-[17cqw]">
+                <span className="hidden @min-[44px]:line-clamp-2 w-full px-[3%] text-center font-semibold leading-[1.05] text-[17cqw]">
                   {nameFor(n, size)}
                 </span>
               </div>
